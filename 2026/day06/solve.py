@@ -19,6 +19,19 @@ def orientations(grid):
         grid = [list(row) for row in zip(*grid[::-1])]  # rotate 90°
 
 
+def orient(grid):
+    """The orientation that puts every anchor light the same offset from its x,y.
+
+    Returns (oriented grid, {light: (column, row)}, (x offset, y offset)).
+    """
+    for oriented in orientations(grid):
+        where = {light: (c, r) for r, row in enumerate(oriented) for c, light in enumerate(row)}
+        offsets = {(x - where[light][0], y - where[light][1]) for light, (x, y) in ANCHORS.items()}
+        if len(offsets) == 1:
+            return oriented, where, offsets.pop()
+    raise ValueError("no orientation fits the anchor lights")
+
+
 # Undirected graph: light ID -> set of connected light IDs.
 graph = defaultdict(set)
 for line in Path(__file__).with_name("input").read_text().split():
@@ -47,14 +60,8 @@ print(f"Corners: {corners(grid)} (product {math.prod(corners(grid))})")
 if size % 2:
     print(f"Centre light: {grid[size // 2][size // 2]}")
 
-# Part 2: wiring alone can't tell the 8 orientations apart, so pick the one
-# where every anchor light is the same offset away from its known x,y.
-for oriented in orientations(grid):
-    where = {light: (c, r) for r, row in enumerate(oriented) for c, light in enumerate(row)}
-    offsets = {(x - where[light][0], y - where[light][1]) for light, (x, y) in ANCHORS.items()}
-    if len(offsets) == 1:
-        break
-((x_offset, y_offset),) = offsets
+# Part 2: wiring alone can't tell the 8 orientations apart; the anchors can.
+oriented, where, (x_offset, y_offset) = orient(grid)
 
 print(
     f"Oriented grid spans x {x_offset}..{x_offset + size - 1}, "

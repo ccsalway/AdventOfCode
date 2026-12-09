@@ -13,6 +13,7 @@ def shortest_sequence(barcode):
         if all(len(set(column) - {"?"}) <= 1 for column in columns):
             # Letters sort after '?', so max() is a column's known colour if it has one.
             return "".join(max(barcode[start::period]) for start in range(period))
+    return barcode
 
 
 barcodes = Path(__file__).with_name("input").read_text().split()

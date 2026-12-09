@@ -20,12 +20,13 @@ def neighbours(options, cell):
     return [(r + dr, c + dc) for dr, dc in (UP, DOWN, LEFT, RIGHT) if (r + dr, c + dc) in options]
 
 
-def fits(options, r, c, shape):
-    """Can (r, c) be `shape`, given what its neighbours might still be?
+def fits(options, cell, shape):
+    """Can `cell` be `shape`, given what its neighbours might still be?
 
     On every side, some option of the neighbour has to agree with `shape`
     about whether the two tiles connect.
     """
+    r, c = cell
     return all(
         any(((-dr, -dc) in SHAPES[s]) == ((dr, dc) in SHAPES[shape])
             for s in options.get((r + dr, c + dc), "#"))
@@ -41,7 +42,7 @@ def propagate(options, queue, trail):
     """
     while queue:
         cell = queue.pop()
-        keep = {s for s in options[cell] if fits(options, *cell, s)}
+        keep = {s for s in options[cell] if fits(options, cell, s)}
         if keep != options[cell]:
             trail.append((cell, options[cell]))
             options[cell] = keep
@@ -139,7 +140,7 @@ def single_loop(options):
 
     def join(a, b):
         """Connect two tiles; False if that closes a loop that isn't everything."""
-        a, b = sorted((root(a), root(b)), key=size.get)
+        a, b = sorted((root(a), root(b)), key=lambda cell: size[cell])
         if a == b:
             return size[a] == len(options)
         parent[a] = b
