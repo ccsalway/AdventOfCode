@@ -66,7 +66,8 @@ def deduce(grid):
         for c, tile in enumerate(row)
         if tile != "#"
     }
-    propagate(options, list(options), [])
+    if not propagate(options, list(options), []):
+        raise ValueError("The board has no valid repair")
     return options
 
 
@@ -172,8 +173,11 @@ def single_loop(options):
                 parent[child] = child
         return False
 
-    place({cell: shapes for cell, shapes in options.items() if len(shapes) == 1})
-    search(0)
+    settled = {cell: s for cell, s in options.items() if len(s) == 1}
+    if not place(settled):
+        raise ValueError("The settled traces already form a separate loop")
+    if not search(0):
+        raise ValueError("No repair makes a single loop")
 
 
 grid = Path(__file__).with_name("input").read_text().split()

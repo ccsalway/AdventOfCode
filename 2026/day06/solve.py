@@ -20,16 +20,34 @@ def orientations(grid):
 
 
 def orient(grid):
-    """The orientation that puts every anchor light the same offset from its x,y.
+    """The one orientation that puts each anchor light the same offset
+    from its known x,y.
 
     Returns (oriented grid, {light: (column, row)}, (x offset, y offset)).
     """
+    matches = []
     for oriented in orientations(grid):
-        where = {light: (c, r) for r, row in enumerate(oriented) for c, light in enumerate(row)}
-        offsets = {(x - where[light][0], y - where[light][1]) for light, (x, y) in ANCHORS.items()}
+        where = {
+            light: (c, r)
+            for r, row in enumerate(oriented)
+            for c, light in enumerate(row)
+        }
+        offsets = {
+            (x - where[light][0], y - where[light][1])
+            for light, (x, y) in ANCHORS.items()
+        }
         if len(offsets) == 1:
-            return oriented, where, offsets.pop()
-    raise ValueError("no orientation fits the anchor lights")
+            matches.append((oriented, where, offsets.pop()))
+    if len(matches) != 1:
+        raise ValueError(f"{len(matches)} orientations fit the anchor lights")
+    return matches[0]
+
+
+def only(lights, what):
+    """The one light in `lights`; fails if the grid isn't a clean lattice."""
+    if len(lights) != 1:
+        raise ValueError(f"expected one {what}, found {sorted(lights)}")
+    return next(iter(lights))
 
 
 # Undirected graph: light ID -> set of connected light IDs.
@@ -40,19 +58,32 @@ for line in Path(__file__).with_name("input").read_text().split():
         graph[light].add(other)
         graph[other].add(light)
 size = math.isqrt(len(graph))
+if size * size != len(graph):
+    raise ValueError(f"{len(graph)} lights can't form a square grid")
+missing = (ANCHORS.keys() | {2026}) - graph.keys()
+if missing:
+    raise ValueError(f"lights {sorted(missing)} are not in the input")
 
 # Lay the lights out as the square grid their wiring describes. Top row: start
 # at a corner (two wires) and walk along the edge (lights with <= 3 wires).
-row = [min(light for light in graph if len(graph[light]) == 2)]
+grid_corners = [light for light in graph if len(graph[light]) == 2]
+if len(grid_corners) != 4:
+    raise ValueError(f"expected 4 corner lights, found {len(grid_corners)}")
+row = [min(grid_corners)]
 placed = set(row)
 while len(row) < size:
-    row.append(min(n for n in graph[row[-1]] - placed if len(graph[n]) <= 3))
+    edge = {n for n in graph[row[-1]] - placed if len(graph[n]) <= 3}
+    # Next to the starting corner both edges qualify; pick either one.
+    if len(row) == 1 and edge:
+        edge = {min(edge)}
+    row.append(only(edge, f"edge light after {row[-1]}"))
     placed.add(row[-1])
 
 # Each later light is the one unplaced neighbour of the light above it.
 grid = [row]
 while len(grid) < size:
-    grid.append([(graph[above] - placed).pop() for above in grid[-1]])
+    grid.append([only(graph[above] - placed, f"light below {above}")
+                 for above in grid[-1]])
     placed.update(grid[-1])
 
 print(f"Input: {len(graph)} lights in a {size}x{size} grid")
