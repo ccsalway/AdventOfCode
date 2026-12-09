@@ -14,7 +14,7 @@ def product_of(label, entries):
     print(f"  Product: {product}")
 
 
-ids_path = Path(__file__).with_name("ids")
+ids_path = Path(__file__).with_name("input")
 with ids_path.open() as ids_file:
     counts = Counter(int(line.strip()) for line in ids_file if line.strip())
 
